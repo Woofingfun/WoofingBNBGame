@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Woofing BNB Game</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <link rel="icon" href="https://woofingjace.com/images/jace.png" type="image/x-icon">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'VT323', monospace; 
+            background: #000; 
+            color: #0f0; 
+            padding: 20px; 
+            min-height: 100vh; 
+            line-height: 1.6; 
+            overflow-x: hidden; 
+        }
+        .container { 
+            max-width: 1000px; 
+            margin: 0 auto; 
+            padding: 25px; 
+            background: rgba(0, 255, 0, 0.1); 
+            border: 2px solid #0f0; 
+            border-radius: 5px; 
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3); 
+            position: relative; 
+        }
+        h1 { 
+            text-align: center; 
+            color: #0f0; 
+            font-size: clamp(2em, 6vw, 3em); 
+            margin-bottom: 30px; 
+            text-transform: uppercase; 
+            text-shadow: 0 0 10px #0f0; 
+            animation: flicker 1.5s infinite alternate; 
+        }
+        .section { 
+            background: rgba(0, 0, 0, 0.8); 
+            padding: 20px; 
+            margin-bottom: 20px; 
+            border: 1px solid #0f0; 
+            border-radius: 5px; 
+        }
+        h2 { 
+            color: #0f0; 
+            font-size: clamp(1.2em, 4vw, 1.8em); 
+            margin-bottom: 15px; 
+            text-shadow: 0 0 5px #0f0; 
+        }
+        .button { 
+            background: transparent; 
+            color: #0f0; 
+            padding: 10px 20px; 
+            border: 2px solid #0f0; 
+            border-radius: 5px; 
+            font-family: 'VT323', monospace; 
+            font-size: 1.2em; 
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            position: relative; 
+            overflow: hidden; 
+            margin: 5px; 
+        }
+        .button:hover { 
+            background: #0f0; 
+            color: #000; 
+            box-shadow: 0 0 15px #0f0; 
+            transform: translateY(-2px); 
+        }
+        .button:disabled { 
+            color: #555; 
+            border-color: #555; 
+            cursor: not-allowed; 
+        }
+        .status { 
+            margin-top: 10px; 
+            font-size: 1em; 
+            color: #0f0; 
+            text-shadow: 0 0 5px #0f0; 
+        }
+        .wallet-info { 
+            color: #0f0; 
+            font-weight: 600; 
+            word-break: break-all; 
+        }
+        .game-table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-top: 15px; 
+            background: rgba(0, 0, 0, 0.9); 
+        }
+        .game-table th, .game-table td { 
+            padding: 12px; 
+            text-align: left; 
+            border-bottom: 1px solid #0f0; 
+        }
+        .game-table th { 
+            background: #111; 
+            color: #0f0; 
+            text-shadow: 0 0 5px #0f0; 
+        }
+        .loading { 
+            opacity: 0.7; 
+            pointer-events: none; 
+        }
+        .footer { 
+            text-align: center; 
+            margin-top: 30px; 
+            font-size: 1em; 
+            color: #0f0; 
+        }
+        .footer a { 
+            color: #0f0; 
+            text-decoration: none; 
+        }
+        .footer a:hover { 
+            text-decoration: underline; 
+            text-shadow: 0 0 10px #0f0; 
+        }
+        .how-it-works { 
+            background: rgba(0, 0, 0, 0.8); 
+            padding: 20px; 
+            border: 1px solid #0f0; 
+            border-radius: 5px; 
+            margin-top: 20px; 
+        }
+        .how-it-works ul { 
+            list-style-type: none; 
+            padding-left: 20px; 
+            margin-top: 10px; 
+        }
+        .how-it-works li { 
+            margin-bottom: 12px; 
+            font-size: 1.1em; 
+            position: relative; 
+        }
+        .how-it-works li::before { 
+            content: ">"; 
+            color: #0f0; 
+            position: absolute; 
+            left: -20px; 
+        }
+        .how-it-works .highlight { 
+            color: #fff; 
+            text-shadow: 0 0 5px #fff; 
+        }
+        canvas { 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            z-index: -1; 
+            opacity: 0.2; 
+        }
+        @keyframes flicker { 
+            0% { opacity: 1; } 
+            50% { opacity: 0.8; } 
+            100% { opacity: 1; } 
+        }
+        @media (max-width: 600px) {
+            .container { padding: 15px; }
+            .section, .how-it-works { padding: 15px; }
+            .button { width: 100%; padding: 10px; }
+            .game-table { display: block; overflow-x: auto; }
+            .game-table th, .game-table td { font-size: 0.9em; padding: 8px; }
+            .game-table tr { display: block; margin-bottom: 10px; border-bottom: 1px solid #0f0; }
+            .game-table td { display: block; text-align: left; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="matrix"></canvas>
+    <div class="container">
+        <h1>Woofing BNB Game</h1>
+        <div class="section">
+            <h2>Connect to BSC</h2>
+            <button id="connectButton" class="button">> Connect Wallet</button>
+            <p>Wallet: <span id="walletAddress" class="wallet-info">Not connected</span></p>
+            <p>Balance: <span id="bameBalance" class="wallet-info">0 BAME</span></p>
+            <div id="networkStatus" class="status">> Click to connect...</div>
+        </div>
+        <div class="section" id="betSection">
+            <h2>Place Your Bet</h2>
+            <button id="betButton" class="button">> Bet 0.01 BNB</button>
+            <div id="betStatus" class="status"></div>
+            <p>Your Position: <span id="betPosition">Not in this round yet!</span></p>
+            <h2>Current Bets (Round <span id="currentRound">1</span>)</h2>
+            <table class="game-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Bettor</th>
+                    </tr>
+                </thead>
+                <tbody id="currentBets"></tbody>
+            </table>
+        </div>
+        <div class="section">
+            <h2>Round History (Last 10)</h2>
+            <table class="game-table">
+                <thead>
+                    <tr>
+                        <th>Round</th>
+                        <th>Winner</th>
+                        <th>#</th>
+                    </tr>
+                </thead>
+                <tbody id="roundHistory"></tbody>
+            </table>
+        </div>
+        <div class="how-it-works">
+            <h2>How It Works?</h2>
+            <p>Join the Woofing BNB Game on BSC! Fast-paced betting with rewards:</p>
+            <ul>
+                <li><span class="highlight">Connect Your Wallet</span>: Use MetaMask to connect to BSC (chain ID: 56). Ensure you have enough <span class="highlight">BNB</span> for bets and gas.</li>
+                <li><span class="highlight">Place a Bet</span>: Bet 0.01 BNB to join a round (1 bet per round per player).</li>
+                <li><span class="highlight">Round Mechanics</span>: Each round has 10 players. Once 10 bets are placed, a random winner is selected.</li>
+                <li><span class="highlight">Rewards</span>: Winner receives 0.08 BNB, losers each get 10 BAME tokens, and 0.02 BNB goes to the game vault.</li>
+                <li><span class="highlight">Gas Tip</span>: If you're the 10th bettor, increase gas by 50% to settle the round.</li>
+                <li><span class="highlight">Automatic Rounds</span>: A new round starts immediately after the previous one ends.</li>
+            </ul>
+        </div>
+        <div class="footer">
+            Powered by <a href="https://bscscan.com/" target="_blank">BSC</a> | Woofing BNB Game © 2025
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/web3@1.7.0/dist/web3.min.js"></script>
+    <script>
+        let web3, accounts, contract;
+        const contractAddress = "0x7E0d5B28dBff882357bF707921f6d1e8Ca57E3B5";
+        const contractABI = [
+            {"inputs":[],"stateMutability":"nonpayable","type":"constructor"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"bettor","type":"address"},{"indexed":false,"internalType":"uint256","name":"betNumber","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"round","type":"uint256"}],"name":"BetPlaced","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"winner","type":"address"},{"indexed":false,"internalType":"uint256","name":"winningNumber","type":"uint256"},{"indexed":false,"internalType":"uint256","name":"round","type":"uint256"}],"name":"RoundCompleted","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":false,"internalType":"uint256","name":"round","type":"uint256"}],"name":"RoundStarted","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"burner","type":"address"},{"indexed":false,"internalType":"uint256","name":"amount","type":"uint256"}],"name":"TokensBurned","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"from","type":"address"},{"indexed":true,"internalType":"address","name":"to","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],"name":"Transfer","type":"event"},
+            {"anonymous":false,"inputs":[{"indexed":true,"internalType":"address","name":"owner","type":"address"},{"indexed":true,"internalType":"address","name":"spender","type":"address"},{"indexed":false,"internalType":"uint256","name":"value","type":"uint256"}],"name":"Approval","type":"event"},
+            {"inputs":[],"name":"BET_AMOUNT","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"LOSER_REWARD","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"MAX_BETS","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"MAX_SUPPLY","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"OWNER_REWARD","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"WINNER_REWARD","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"owner","type":"address"},{"internalType":"address","name":"spender","type":"address"}],"name":"allowance","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"approve","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[{"internalType":"address","name":"account","type":"address"}],"name":"balanceOf","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"burn","outputs":[],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"currentBets","outputs":[{"internalType":"address","name":"bettor","type":"address"},{"internalType":"uint256","name":"blockNumber","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"currentRound","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"decimals","outputs":[{"internalType":"uint8","name":"","type":"uint8"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"subtractedValue","type":"uint256"}],"name":"decreaseAllowance","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"name":"getCurrentBetCount","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"getCurrentBets","outputs":[{"components":[{"internalType":"address","name":"bettor","type":"address"},{"internalType":"uint256","name":"blockNumber","type":"uint256"}],"internalType":"struct WoofingBNBGame.Bet[]","name":"","type":"tuple[]"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"uint256","name":"round","type":"uint256"}],"name":"getRoundInfo","outputs":[{"components":[{"internalType":"address","name":"winner","type":"address"},{"internalType":"uint256","name":"winningNumber","type":"uint256"},{"internalType":"uint256","name":"totalBets","type":"uint256"},{"internalType":"bool","name":"completed","type":"bool"}],"internalType":"struct WoofingBNBGame.RoundInfo","name":"","type":"tuple"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"bettor","type":"address"}],"name":"hasBetInCurrentRound","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"","type":"address"}],"name":"hasBetThisRound","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"spender","type":"address"},{"internalType":"uint256","name":"addedValue","type":"uint256"}],"name":"increaseAllowance","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"name":"name","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"owner","outputs":[{"internalType":"address","name":"","type":"address"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"placeBet","outputs":[],"stateMutability":"payable","type":"function"},
+            {"inputs":[{"internalType":"uint256","name":"","type":"uint256"}],"name":"roundHistory","outputs":[{"internalType":"address","name":"winner","type":"address"},{"internalType":"uint256","name":"winningNumber","type":"uint256"},{"internalType":"uint256","name":"totalBets","type":"uint256"},{"internalType":"bool","name":"completed","type":"bool"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"symbol","outputs":[{"internalType":"string","name":"","type":"string"}],"stateMutability":"view","type":"function"},
+            {"inputs":[],"name":"totalSupply","outputs":[{"internalType":"uint256","name":"","type":"uint256"}],"stateMutability":"view","type":"function"},
+            {"inputs":[{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"transfer","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[{"internalType":"address","name":"from","type":"address"},{"internalType":"address","name":"to","type":"address"},{"internalType":"uint256","name":"amount","type":"uint256"}],"name":"transferFrom","outputs":[{"internalType":"bool","name":"","type":"bool"}],"stateMutability":"nonpayable","type":"function"},
+            {"inputs":[],"name":"withdrawExcessBONE","outputs":[],"stateMutability":"nonpayable","type":"function"},
+            {"stateMutability":"payable","type":"receive"}
+        ];
+        const bsc = {
+            chainId: 56,
+            name: 'Binance Smart Chain',
+            explorerUrl: 'https://bscscan.com',
+            rpcUrl: 'https://bsc-dataseed.binance.org/'
+        };
+
+        async function connectWallet() {
+            const status = document.getElementById('networkStatus');
+            try {
+                if (!window.ethereum) {
+                    status.innerHTML = '> No wallet detected. Install <a href="https://metamask.io" target="_blank">MetaMask</a>.';
+                    throw new Error("No wallet detected");
+                }
+                status.innerText = "> Connecting...";
+                web3 = new Web3(window.ethereum);
+                accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+                if (!accounts.length) {
+                    throw new Error("Please unlock your wallet or connect it.");
+                }
+                const chainId = await web3.eth.getChainId();
+                if (chainId !== 56) {
+                    try {
+                        await window.ethereum.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: '0x38' }]
+                        });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await window.ethereum.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [{
+                                    chainId: '0x38',
+                                    chainName: 'Binance Smart Chain',
+                                    nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+                                    rpcUrls: ['https://bsc-dataseed.binance.org/'],
+                                    blockExplorerUrls: ['https://bscscan.com']
+                                }]
+                            });
+                        } else {
+                            throw switchError;
+                        }
+                    }
+                }
+                document.getElementById('walletAddress').innerText = `${accounts[0].slice(0, 6)}...${accounts[0].slice(-4)}`;
+                contract = new web3.eth.Contract(contractABI, contractAddress);
+                status.innerText = "> Connected to BSC";
+                updateUI();
+            } catch (error) {
+                console.error(error);
+                status.innerText = "> Error: " + error.message;
+            }
+        }
+
+        async function updateUI() {
+            if (!web3 || !contract || !accounts) return;
+            try {
+                const round = await contract.methods.currentRound().call();
+                document.getElementById('currentRound').innerText = round;
+                const betCount = await contract.methods.getCurrentBetCount().call();
+                const bets = await contract.methods.getCurrentBets().call();
+                let betsTable = '';
+                let userPosition = -1;
+                bets.forEach((bet, i) => {
+                    betsTable += `<tr><td>${i}</td><td>${bet.bettor.slice(0, 6)}...${bet.bettor.slice(-4)}</td></tr>`;
+                    if (bet.bettor.toLowerCase() === accounts[0].toLowerCase()) userPosition = i;
+                });
+                document.getElementById('currentBets').innerHTML = betsTable;
+                document.getElementById('betPosition').innerText = userPosition >= 0 ? `You are #${userPosition}` : 'Not in this round yet!';
+                const hasBet = await contract.methods.hasBetInCurrentRound(accounts[0]).call();
+                const betButton = document.getElementById('betButton');
+                betButton.disabled = hasBet;
+                let historyTable = '';
+                const startRound = Math.max(1, Number(round) - 10);
+                for (let i = startRound; i < round; i++) {
+                    const info = await contract.methods.getRoundInfo(i).call();
+                    if (info.completed) {
+                        historyTable += `<tr><td>${i}</td><td>${info.winner.slice(0, 6)}...${info.winner.slice(-4)}</td><td>${info.winningNumber}</td></tr>`;
+                    }
+                }
+                document.getElementById('roundHistory').innerHTML = historyTable;
+                const balance = await contract.methods.balanceOf(accounts[0]).call();
+                document.getElementById('bameBalance').innerText = `${web3.utils.fromWei(balance, 'ether')} BAME`;
+            } catch (error) {
+                console.error('UI update failed:', error);
+            }
+        }
+
+        async function placeBet() {
+            if (!web3 || !contract || !accounts) {
+                document.getElementById('betStatus').innerText = "> Connect your wallet first!";
+                return;
+            }
+            const section = document.getElementById('betSection');
+            const status = document.getElementById('betStatus');
+            try {
+                section.classList.add('loading');
+                status.innerText = "> Placing bet...";
+                const betCount = await contract.methods.getCurrentBetCount().call();
+                let gas = '200000';
+                if (betCount == 9) {
+                    gas = '300000';
+                    status.innerText = "> You're the 10th bet! Increase gas by 50% to settle round.";
+                }
+                const gasPrice = await web3.eth.getGasPrice();
+                const adjustedGasPrice = web3.utils.toBN(gasPrice).mul(web3.utils.toBN(15)).div(web3.utils.toBN(10));
+                await contract.methods.placeBet().send({
+                    from: accounts[0],
+                    value: web3.utils.toWei('0.01', 'ether'),
+                    gas: gas,
+                    gasPrice: adjustedGasPrice
+                });
+                status.innerText = "> Bet placed! Good luck!";
+                updateUI();
+            } catch (error) {
+                console.error(error);
+                status.innerText = "> Error: " + (error.message.includes('revert') ? error.message.split('revert')[1]?.trim() || 'Unknown reason' : error.message);
+            } finally {
+                section.classList.remove('loading');
+            }
+        }
+
+        document.getElementById('connectButton').addEventListener('click', connectWallet);
+        document.getElementById('betButton').addEventListener('click', placeBet);
+
+        window.addEventListener('load', () => {
+            if (!window.location.protocol.startsWith('http')) {
+                document.getElementById('networkStatus').innerHTML = '> Run this via a local server (e.g., "npx serve") to connect MetaMask.';
+            } else if (!window.ethereum) {
+                document.getElementById('networkStatus').innerHTML = '> No wallet detected. Install <a href="https://metamask.io">MetaMask</a>.';
+            }
+        });
+
+        window.ethereum?.on('chainChanged', (chainId) => {
+            if (parseInt(chainId, 16) !== 56) {
+                document.getElementById('networkStatus').innerText = '> Please switch to BSC!';
+                web3 = null;
+                contract = null;
+                accounts = null;
+                document.getElementById('walletAddress').innerText = 'Not connected';
+            } else {
+                connectWallet();
+            }
+        });
+
+        window.ethereum?.on('accountsChanged', (newAccounts) => {
+            if (newAccounts.length) {
+                connectWallet();
+            } else {
+                document.getElementById('networkStatus').innerText = '> Wallet disconnected!';
+                web3 = null;
+                contract = null;
+                accounts = null;
+                document.getElementById('walletAddress').innerText = 'Not connected';
+            }
+        });
+
+        setInterval(updateUI, 5000);
+
+        const canvas = document.getElementById('matrix');
+        const ctx = canvas.getContext('2d');
+        canvas.height = window.innerHeight;
+        canvas.width = window.innerWidth;
+        const chars = '01ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = [];
+        for (let x = 0; x < columns; x++) drops[x] = 1;
+
+        function draw() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0F0';
+            ctx.font = fontSize + 'px VT323';
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars.charAt(Math.floor(Math.random() * chars.length));
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(draw, 33);
+    </script>
+</body>
+</html>
